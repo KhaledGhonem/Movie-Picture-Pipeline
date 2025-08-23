@@ -190,8 +190,8 @@ jobs:
 
       - name: Push Docker Image
         run: |
-          docker tag mp-frontend:latest ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
-          docker push ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
+          docker tag mp-frontend:latest 428862380962.dkr.ecr.us-east-1.amazonaws.com/frontend:latest
+          docker push 428862380962.dkr.ecr.us-east-1.amazonaws.com/frontend:latest
 
   deploy:
     name: Deploy to EKS
