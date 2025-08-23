@@ -144,7 +144,10 @@ jobs:
 
       # Build with Docker.
       - name: Build with Docker
-        run: docker build --build-arg=REACT_APP_MOVIE_API_URL=http://localhost:5000 -t frontend .
+        run: |
+          docker build --build-arg=REACT_APP_MOVIE_API_URL=http://localhost:5000 -t frontend .
+          docker images
+        
       
       # Send a console message at completion.
       - name: Send a console message at completion
