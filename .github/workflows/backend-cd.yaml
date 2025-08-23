@@ -96,6 +96,7 @@ jobs:
       - name: Send a console message at completion
         run: |
           echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for building."
+          
   ecr-login:
     name: Login to Amazon ECR
     runs-on: ubuntu-latest
