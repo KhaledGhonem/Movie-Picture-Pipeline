@@ -144,7 +144,7 @@ jobs:
 
       # Build with Docker.
       - name: Build with Docker
-        run: docker build --build-arg REACT_APP_MOVIE_API_URL=${{ secrets.REACT_APP_MOVIE_API_URL }} --tag=frontend:latest .
+        run: docker build --build-arg REACT_APP_MOVIE_API_URL=${{ secrets.REACT_APP_MOVIE_API_URL }} -t frontend .
       
       # Send a console message at completion.
       - name: Send a console message at completion
