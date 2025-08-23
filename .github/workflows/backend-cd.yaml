@@ -1,0 +1,166 @@
+# Workflow name
+name: Backend Continuous Integration
+
+# Triggers for the workflow
+on:
+  # Manual trigger using the workflow_dispatch event
+  workflow_dispatch:
+  # Automatic trigger on pull request events targeting the main branch
+  pull_request:
+    branches:
+      - main
+
+# Jobs defined in the workflow
+jobs:
+  lint:
+    name: Lint
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pipenv install
+
+      - name: Run lint
+        run: pipenv run lint
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for linting."
+
+  test:
+    name: Test
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pipenv install
+
+      - name: Run tests
+        run: pipenv run test
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for testing."
+
+  build:
+    name: Build
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/backend
+
+    needs: [lint, test]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build --tag mp-backend:latest .
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for building."
+  ecr-login:
+    name: Login to Amazon ECR
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/backend
+
+    needs: build
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: ECR Login
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{secrets.AWS_SESSION_TOKEN}}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+  push-to-ecr:
+    name: Push Docker Image to ECR
+    runs-on: ubuntu-latest
+    
+    defaults:
+        run:
+           working-directory: starter/backend
+
+    needs: ecr-login
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Push Docker Image
+        run: |
+          docker tag ${{ secrets.ECR_REPOSITORY_BACKEND }}:latest ${{ secrets.ECR_REPOSITORY_BACKEND }}:latest
+          docker push ${{ secrets.ECR_REPOSITORY_BACKEND }}:latest
+
+  deploy:
+    name: Deploy to EKS
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/backend/k8s
+
+    needs: push-to-ecr
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{secrets.AWS_SESSION_TOKEN}}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }} --region ${{ secrets.AWS_REGION }}
+
+      - name: Deploy Backend
+        run: |
+          kustomize edit set image backend=${{ secrets.ECR_REPO_BACKEND_URL }}:latest
+          kustomize build | kubectl apply -f -

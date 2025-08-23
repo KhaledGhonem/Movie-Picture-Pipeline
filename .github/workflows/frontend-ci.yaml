@@ -1,0 +1,149 @@
+# Workflow name
+name: Frontend Continuous Integration
+
+# Triggers for the workflow
+on:
+  # Manual trigger using the workflow_dispatch event
+  workflow_dispatch:
+  # Automatic trigger on pull request events targeting the main branch
+  pull_request:
+    branches:
+      - main
+
+# Jobs defined in the workflow
+jobs:
+  lint:
+    name: Lint
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/frontend
+
+    steps:
+      # Check out the code from the repository.
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Set up a Node.js environment using the specified node version.
+      - name: Set up Node.js 
+        uses: actions/setup-node@v3
+        with:
+          node-version: latest
+       
+       # Cache node modules
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('starter/frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # Install the dependencies.
+      - name: Install dependencies
+        run: npm ci
+      
+      # Run the linter.
+      - name: Run linter
+        run: npm run lint
+
+      # Run the tests.
+      - name: Run tests
+        run: npm test
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for linting."
+          
+  test:
+    name: Test
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/frontend
+
+    steps:
+      # Check out the code from the repository.
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Set up a Node.js environment using the specified node version.
+      - name: Set up Node.js 
+        uses: actions/setup-node@v3
+        with:
+          node-version: latest
+       
+       # Cache node modules
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('starter/frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # Install the dependencies.
+      - name: Install dependencies
+        run: npm ci
+
+      # Run the tests.
+      - name: Run tests
+        run: npm test
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for testing."
+
+  build:
+    name: Build
+    
+    runs-on: ubuntu-latest
+
+    defaults:
+        run:
+           working-directory: starter/frontend
+
+    needs: [lint, test]
+
+    steps:
+      # Check out the code from the repository.
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Set up a Node.js environment using the specified node version.
+      - name: Set up Node.js 
+        uses: actions/setup-node@v3
+        with:
+          node-version: latest
+       
+       # Cache node modules
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('starter/frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # Install the dependencies.
+      - name: Install dependencies
+        run: npm ci
+      
+      # Run tests before build.
+      - name: Run tests
+        run: npm test
+
+      # Build with Docker.
+      - name: Build with Docker
+        run: docker build --build-arg=REACT_APP_MOVIE_API_URL=http://localhost:5000 --tag=mp-frontend:latest .
+
+      # Send a console message at completion.
+      - name: Send a console message at completion
+        run: |
+          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for building."
