@@ -77,50 +77,6 @@ jobs:
         run: |
           echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for testing."
 
-  build:
-    name: Build
-    
-    runs-on: ubuntu-latest
-
-    defaults:
-        run:
-           working-directory: starter/backend
-
-    needs: [lint, test]
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Build Docker image
-        run: docker build --tag mp-backend:latest .
-
-      # Send a console message at completion.
-      - name: Send a console message at completion
-        run: |
-          echo "Hello ${{github.actor}}. You pushed to ${{github.repository}} at $(date) for building."
-          
-  ecr-login:
-    name: Login to Amazon ECR
-    runs-on: ubuntu-latest
-
-    defaults:
-        run:
-           working-directory: starter/backend
-
-    needs: build
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: ECR Login
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-session-token: ${{secrets.AWS_SESSION_TOKEN}}
-          aws-region: ${{ secrets.AWS_REGION }}
-
   push-to-ecr:
     name: Push Docker Image to ECR
     runs-on: ubuntu-latest
@@ -129,14 +85,27 @@ jobs:
         run:
            working-directory: starter/backend
 
-    needs: ecr-login
+    needs: [lint, test]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
 
+      - name: Configure AWS Credentials login
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{secrets.AWS_SESSION_TOKEN}}
+          aws-region: ${{ secrets.AWS_REGION }}
+      
+      - name: ECR Login
+        uses: aws-actions/amazon-ecr-login@v2
+
       - name: Push Docker Image
         run: |
-          docker tag mp-backend:latest 428862380962.dkr.ecr.us-east-1.amazonaws.com/backend:latest
+          docker build -t backend .
+          docker images
+          docker tag backend:latest 428862380962.dkr.ecr.us-east-1.amazonaws.com/backend:latest
           docker push 428862380962.dkr.ecr.us-east-1.amazonaws.com/backend:latest
 
   deploy:
