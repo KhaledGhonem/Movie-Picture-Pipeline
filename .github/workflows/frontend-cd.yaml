@@ -144,7 +144,7 @@ jobs:
 
       # Build with Docker.
       - name: Build with Docker
-        run: docker build --build-arg REACT_APP_MOVIE_API_URL=${{ secrets.REACT_APP_MOVIE_API_URL }} --tag=${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest .
+        run: docker build --build-arg REACT_APP_MOVIE_API_URL=${{ secrets.REACT_APP_MOVIE_API_URL }} --tag=frontend:latest .
       
       # Send a console message at completion.
       - name: Send a console message at completion
@@ -190,7 +190,7 @@ jobs:
 
       - name: Push Docker Image
         run: |
-          docker tag ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest .
+          docker tag frontend:latest ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest .
           docker push ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
 
   deploy:
