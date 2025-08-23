@@ -1,4 +1,4 @@
-name: 'Frontend Continuous Deployment'
+name: Frontend Continuous Deployment
 
 # Triggers for the workflow
 on:
