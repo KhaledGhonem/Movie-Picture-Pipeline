@@ -190,7 +190,7 @@ jobs:
 
       - name: Push Docker Image
         run: |
-          docker tag ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
+          docker tag mp-frontend:latest ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
           docker push ${{ secrets.ECR_REPOSITORY_FRONTEND }}:latest
 
   deploy:
