@@ -129,7 +129,7 @@ jobs:
 
       - name: Push Docker Image
         run: |
-          docker build --build-arg=REACT_APP_MOVIE_API_URL=http://localhost:5000 -t frontend .
+          docker build --build-arg=REACT_APP_MOVIE_API_URL=http://a5ba666f56a704218aec1d7458fc0172-863260732.us-east-1.elb.amazonaws.com:5000 -t frontend .
           docker images
           docker tag frontend:latest 428862380962.dkr.ecr.us-east-1.amazonaws.com/frontend:latest
           docker push 428862380962.dkr.ecr.us-east-1.amazonaws.com/frontend:latest
